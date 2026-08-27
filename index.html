@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Métodos Numéricos · Error, Taylor y Propagación</title>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- MathJax -->
+<script>
+  window.MathJax = {
+    tex: { inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']] },
+    svg: { fontCache: 'global' }
+  };
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js" id="MathJax-script" async></script>
+
+<style>
+:root{
+  /* ---------- FONDOS CLAROS ---------- */
+  --bg:            #f6f4f8;
+  --bg-2:          #eeebf2;
+
+  /* ---------- PANELES ---------- */
+  --panel:         #ffffff;
+  --panel-2:       #f9f7fb;
+
+  /* ---------- CUADRÍCULA ---------- */
+  --grid-line:     rgba(111, 78, 145, 0.05);
+  --grid-line-2:   rgba(111, 78, 145, 0.10);
+
+  /* ---------- TEXTOS ---------- */
+  --ink:           #2d2635;
+  --ink-muted:     #716878;
+  --ink-faint:     #9a919f;
+
+  /* ---------- NARANJA PRINCIPAL ---------- */
+  --amber:         #e67e22;
+  --amber-soft:    rgba(230, 126, 34, 0.11);
+
+  /* ---------- LILA PRINCIPAL ---------- */
+  --teal:          #76528b;
+  --teal-soft:     rgba(118, 82, 139, 0.11);
+
+  /* ---------- LILA CLARO / ROSADO ---------- */
+  --rose:          #a06cae;
+  --rose-soft:     rgba(160, 108, 174, 0.11);
+
+  /* ---------- ESTADO CORRECTO ---------- */
+  --ok:            #7d9b72;
+  --ok-soft:       rgba(125, 155, 114, 0.11);
+
+  /* ---------- BORDES ---------- */
+  --hairline:      rgba(118, 82, 139, 0.16);
+
+  /* ---------- ESTILO ---------- */
+  --radius:        10px;
+
+  /* ---------- SOMBRAS ---------- */
+  --shadow:        0 20px 60px -25px rgba(80, 55, 100, 0.18);
+}
+
+*{ box-sizing:border-box; }
+html{ scroll-behavior:smooth; }
+
+body{
+  margin:0;
+  background:
+    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0/44px 44px,
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0/44px 44px,
+    var(--bg);
+  color:var(--ink);
+  font-family:'Inter', sans-serif;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+
+::selection{ background:var(--amber); color:#0c1420; }
+
+a{ color:var(--teal); }
+
+h1,h2,h3,h4{
+  font-family:'Spectral', serif;
+  font-weight:600;
+  margin:0 0 .4em 0;
+  color:var(--ink);
+  letter-spacing:.2px;
+}
+
+.mono{ font-family:'JetBrains Mono', monospace; }
+
+.eyebrow{
+  font-family:'JetBrains Mono', monospace;
+  text-transform:uppercase;
+  letter-spacing:.14em;
+  font-size:.72rem;
+  color:var(--amber);
+  display:flex;
+  align-items:center;
+  gap:.6em;
+}
+.eyebrow::before{
+  content:"";
+  width:22px; height:1px;
+  background:var(--amber);
+  display:inline-block;
+}
+
+/* ---------- HEADER / HERO ---------- */
+header.hero{
+  position:relative;
+  padding:64px 6vw 40px;
+  border-bottom:1px solid var(--hairline);
+  overflow:hidden;
+}
+.hero-top{
+  display:flex;
+  flex-wrap:wrap;
+  gap:20px;
+  justify-content:space-between;
+  align-items:flex-start;
+  margin-bottom:38px;
+  position:relative;
+  z-index:2;
+}
+.brand{
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+}
+.brand .eyebrow{ font-size:.68rem; }
+.integrantes{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.chip{
+  font-family:'JetBrains Mono', monospace;
+  font-size:.74rem;
+  color:var(--ink-muted);
+  border:1px solid var(--hairline);
+  padding:6px 12px;
+  border-radius:999px;
+  background:rgba(255,255,255,0.02);
+  display:flex; align-items:center; gap:8px;
+}
+.chip .dot{
+  width:6px; height:6px; border-radius:50%;
+  background:var(--amber);
+}
+.chip:nth-child(2) .dot{ background:var(--teal); }
+
+.materia-box{
+  text-align:right;
+  font-family:'JetBrains Mono', monospace;
+  font-size:.74rem;
+  color:var(--ink-faint);
+  line-height:1.8;
+}
+.materia-box b{ color:var(--ink-muted); font-weight:600; }
+
+.hero-main{
+  display:grid;
+  grid-template-columns:1.3fr 1fr;
+  gap:48px;
+  align-items:center;
+  position:relative;
+  z-index:2;
+}
+.hero-main h1{
+  font-size:clamp(2.1rem, 4.4vw, 3.4rem);
+  line-height:1.08;
+  max-width:14ch;
+}
+.hero-main h1 em{
+  font-style:italic;
+  color:var(--amber);
+}
+.hero-sub{
+  color:var(--ink-muted);
+  font-size:1.02rem;
+  max-width:52ch;
+  margin-top:16px;
+}
+.hero-formula{
+  margin-top:22px;
+  font-size:.95rem;
+  color:var(--teal);
+  border-left:2px solid var(--teal);
+  padding-left:14px;
+}
+
+/* Pendulum */
+.pendulum-wrap{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+#pendulum-svg{ width:100%; max-width:320px; height:auto; }
+.pivot{ fill:var(--ink-muted); }
+.bob{ fill:var(--amber); filter:drop-shadow(0 0 14px rgba(232,163,61,.55)); }
+.rod{ stroke:var(--ink-faint); stroke-width:2; }
+.arc-guide{ stroke:var(--hairline); stroke-dasharray:3 6; fill:none; }
+#pendulum-group{ transform-origin:160px 46px; animation:swing 2.2s ease-in-out infinite; }
+@keyframes swing{
+  0%{ transform:rotate(24deg); }
+  50%{ transform:rotate(-24deg); }
+  100%{ transform:rotate(24deg); }
+}
+@media (prefers-reduced-motion: reduce){
+  #pendulum-group{ animation:none; transform:rotate(14deg); }
+}
+
+/* ---------- NAV ---------- */
+nav.tabs{
+  position:sticky; top:0; z-index:50;
+  display:flex;
+  gap:2px;
+  padding:0 6vw;
+  background:rgba(12,20,32,0.88);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--hairline);
+  overflow-x:auto;
+}
+nav.tabs button{
+  appearance:none; border:none; background:none;
+  color:var(--ink-muted);
+  font-family:'JetBrains Mono', monospace;
+  font-size:.78rem;
+  letter-spacing:.04em;
+  padding:16px 18px;
+  cursor:pointer;
+  white-space:nowrap;
+  border-bottom:2px solid transparent;
+  transition:color .2s, border-color .2s;
+}
+nav.tabs button:hover{ color:var(--ink); }
+nav.tabs button.active{
+  color:var(--amber);
+  border-bottom-color:var(--amber);
+}
+nav.tabs button .n{ opacity:.55; margin-right:6px; }
+
+/* ---------- MAIN LAYOUT ---------- */
+main{ padding:48px 6vw 100px; max-width:1180px; margin:0 auto; }
+section.exercise{ display:none; animation:fadeIn .35s ease; }
+section.exercise.active{ display:block; }
+@keyframes fadeIn{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;} }
+
+.ex-head{
+  display:flex; justify-content:space-between; align-items:flex-end;
+  flex-wrap:wrap; gap:16px;
+  margin-bottom:8px;
+  border-bottom:1px solid var(--hairline);
+  padding-bottom:20px;
+}
+.ex-head h2{ font-size:1.7rem; }
+.ex-head .desc{ color:var(--ink-muted); max-width:62ch; font-size:.95rem; }
+.ex-tag{
+  font-family:'JetBrains Mono', monospace;
+  font-size:.7rem;
+  color:var(--bg);
+  background:var(--amber);
+  padding:5px 10px;
+  border-radius:5px;
+  letter-spacing:.06em;
+  height:fit-content;
+}
+
+.statement{
+  margin:26px 0 34px;
+  padding:18px 22px;
+  background:var(--panel);
+  border:1px solid var(--hairline);
+  border-left:3px solid var(--teal);
+  border-radius:var(--radius);
+  color:var(--ink-muted);
+  font-size:.95rem;
+}
+.statement b{ color:var(--ink); }
+
+/* Item cards (a,b,c,d) */
+.item{
+  margin:30px 0;
+  border:1px solid var(--hairline);
+  border-radius:var(--radius);
+  background:var(--panel);
+  overflow:hidden;
+}
+.item-head{
+  display:flex; align-items:center; gap:14px;
+  padding:16px 22px;
+  background:var(--panel-2);
+  border-bottom:1px solid var(--hairline);
+}
+.item-letter{
+  width:30px; height:30px; border-radius:50%;
+  border:1px solid var(--amber);
+  color:var(--amber);
+  display:flex; align-items:center; justify-content:center;
+  font-family:'JetBrains Mono',monospace; font-size:.8rem; font-weight:600;
+  flex-shrink:0;
+}
+.item-head h3{ font-size:1.06rem; margin:0; }
+.item-body{ padding:22px; }
+.item-body p{ margin:.5em 0; color:var(--ink); }
+.item-body .step-label{
+  font-family:'JetBrains Mono',monospace;
+  font-size:.72rem;
+  color:var(--ink-faint);
+  text-transform:uppercase; letter-spacing:.08em;
+  margin:18px 0 6px;
+}
+.item-body .step-label:first-child{ margin-top:0; }
+
+.formula-box{
+  background:var(--bg-2);
+  border:1px solid var(--hairline);
+  border-radius:8px;
+  padding:14px 18px;
+  margin:10px 0;
+  overflow-x:auto;
+}
+
+.result-box{
+  margin-top:14px;
+  display:flex; flex-wrap:wrap; gap:10px;
+}
+.result-pill{
+  font-family:'JetBrains Mono', monospace;
+  font-size:.92rem;
+  background:var(--amber-soft);
+  border:1px solid rgba(232,163,61,.35);
+  color:var(--amber);
+  padding:9px 14px;
+  border-radius:8px;
+}
+.result-pill.teal{ background:var(--teal-soft); border-color:rgba(95,184,179,.35); color:var(--teal); }
+.result-pill.rose{ background:var(--rose-soft); border-color:rgba(217,115,106,.35); color:var(--rose); }
+.result-pill.ok{ background:var(--ok-soft); border-color:rgba(127,201,154,.35); color:var(--ok); }
+.result-pill span.lbl{ color:var(--ink-muted); margin-right:6px; font-weight:400; }
+
+.note{
+  margin-top:14px;
+  font-size:.88rem;
+  color:var(--ink-muted);
+  border-top:1px dashed var(--hairline);
+  padding-top:12px;
+}
+.note b{ color:var(--ink); }
+
+table.data-table{
+  border-collapse:collapse;
+  width:100%;
+  margin:10px 0;
+  font-size:.9rem;
+}
+table.data-table th, table.data-table td{
+  border:1px solid var(--hairline);
+  padding:9px 12px;
+  text-align:left;
+}
+table.data-table th{
+  background:var(--panel-2);
+  color:var(--ink-muted);
+  font-family:'JetBrains Mono',monospace;
+  font-size:.74rem;
+  text-transform:uppercase;
+  letter-spacing:.05em;
+}
+table.data-table td.num{ font-family:'JetBrains Mono',monospace; }
+table.data-table tr:last-child td{ color:var(--amber); font-weight:600; }
+
+/* Interactive panel */
+.lab{
+  margin-top:20px;
+  border-top:1px solid var(--hairline);
+  padding-top:18px;
+}
+.lab-title{
+  font-family:'JetBrains Mono',monospace;
+  font-size:.72rem;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  color:var(--teal);
+  margin-bottom:12px;
+  display:flex; align-items:center; gap:8px;
+}
+.lab-title::before{ content:"▸"; }
+.lab-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(140px,1fr));
+  gap:12px;
+  margin-bottom:14px;
+}
+.field{ display:flex; flex-direction:column; gap:6px; }
+.field label{
+  font-family:'JetBrains Mono',monospace;
+  font-size:.72rem;
+  color:var(--ink-muted);
+}
+.field input{
+  background:var(--bg-2);
+  border:1px solid var(--hairline);
+  border-radius:6px;
+  color:var(--ink);
+  font-family:'JetBrains Mono',monospace;
+  font-size:.88rem;
+  padding:9px 10px;
+  outline:none;
+  transition:border-color .2s;
+}
+.field input:focus{ border-color:var(--amber); }
+.lab-out{
+  display:flex; flex-wrap:wrap; gap:10px;
+}
+
+/* Synthesis / conclusions */
+.synthesis{
+  margin-top:44px;
+  padding:26px 26px 8px;
+  background:linear-gradient(180deg, var(--panel), var(--panel-2));
+  border:1px solid var(--hairline);
+  border-radius:var(--radius);
+}
+.synthesis h3{ color:var(--amber); font-size:1.1rem; }
+.synthesis ul{ padding-left:20px; }
+.synthesis li{ margin-bottom:10px; color:var(--ink); }
+.synthesis li b{ color:var(--teal); }
+
+/* Rubric coverage table (footer of page) */
+.rubric{
+  margin:70px 0 0;
+  padding-top:36px;
+  border-top:1px solid var(--hairline);
+}
+.rubric h2{ font-size:1.3rem; }
+.rubric p.lead{ color:var(--ink-muted); max-width:62ch; margin-bottom:20px; font-size:.92rem; }
+
+footer{
+  padding:34px 6vw 50px;
+  text-align:center;
+  color:var(--ink-faint);
+  font-family:'JetBrains Mono',monospace;
+  font-size:.74rem;
+  border-top:1px solid var(--hairline);
+}
+
+/* responsive */
+@media (max-width: 860px){
+  .hero-main{ grid-template-columns:1fr; }
+  .pendulum-wrap{ order:-1; }
+  .materia-box{ text-align:left; }
+  .hero-top{ flex-direction:column; }
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-top">
+    <div class="brand">
+      <span class="eyebrow">METODOS NUMERICOS </span>
+      <div class="integrantes">
+        <span class="chip"><span class="dot"></span>Gustavo Pomacusi</span>
+        <span class="chip"><span class="dot"></span>Leonel Viscarra</span>
+      </div>
+    </div>
+    <div class="materia-box">
+      <div><b>Materia:</b> Métodos Numéricos</div>
+      <div><b>Tarea:</b> Error, Series de Taylor y Propagación</div>
+      <div><b>Fecha:</b> <span id="today-date"></span></div>
+    </div>
+  </div>
+
+  <div class="hero-main">
+    <div>
+      <h1>LABORATORIO ASINCRONICO <em>MÉTODOS NUMERICOS </em></h1>
+      
+      <div class="hero-formula mono">
+        Δf ≈ |f'(x)| · Δx&nbsp;&nbsp;—&nbsp;&nbsp;el principio que atraviesa los tres ejercicios
+      </div>
+    </div>
+    <div class="pendulum-wrap">
+      <svg id="pendulum-svg" viewBox="0 0 320 300">
+        <line x1="40" y1="46" x2="280" y2="46" class="rod" opacity="0.25"/>
+        <path class="arc-guide" d="M 70 200 A 170 170 0 0 1 250 200" />
+        <circle cx="160" cy="46" r="6" class="pivot"/>
+        <g id="pendulum-group">
+          <line x1="160" y1="46" x2="160" y2="220" class="rod"/>
+          <circle cx="160" cy="220" r="20" class="bob"/>
+        </g>
+        <text x="160" y="270" text-anchor="middle" fill="#5c6d87" font-family="JetBrains Mono, monospace" font-size="13">g = 4π²L / T²</text>
+      </svg>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="active" data-target="ex1"><span class="n">01</span>Error absoluto, relativo y propagación</button>
+  <button data-target="ex2"><span class="n">02</span>Taylor, error de aproximación y residuo</button>
+  <button data-target="ex3"><span class="n">03</span>Síntesis integradora — Péndulo</button>
+</nav>
+
+<main>
+
+<!-- ======================= EJERCICIO 1 ======================= -->
+<section class="exercise active" id="ex1">
+  <div class="ex-head">
+    <div>
+      <h2>Ejercicio 1 — Error absoluto, relativo y propagación</h2>
+      <p class="desc">Medición del lado de una placa cuadrada y propagación de ese error hacia el área.</p>
+    </div>
+    <span class="ex-tag">Placa cuadrada</span>
+  </div>
+
+  <div class="statement">
+    Un ingeniero mide el lado de una placa cuadrada y obtiene <b>x<sub>a</sub> = 12.4 cm</b>,
+    mientras que el valor de referencia (certificado) es <b>x<sub>v</sub> = 12.5 cm</b>.
+  </div>
+
+  <!-- a -->
+  <div class="item">
+    <div class="item-head"><span class="item-letter">a</span><h3>Error absoluto \(E_a\)</h3></div>
+    <div class="item-body">
+      <p class="step-label">Definición</p>
+      <div class="formula-box">\[ E_a = |x_v - x_a| \]</div>
+      <p class="step-label">Sustitución</p>
+      <div class="formula-box mono">E_a = |12.5 − 12.4| = |0.1| cm</div>
+      <div class="result-box">
+        <div class="result-pill"><span class="lbl">E_a =</span>0.1 cm</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- b -->
+  <div class="item">
+    <div class="item-head"><span class="item-letter">b</span><h3>Error relativo porcentual \(E_r(\%)\)</h3></div>
+    <div class="item-body">
+      <p class="step-label">Definición</p>
+      <div class="formula-box">\[ E_r(\%) = \frac{E_a}{x_v}\times 100 \]</div>
+      <p class="step-label">Sustitución</p>
+      <div class="formula-box mono">E_r(%) = (0.1 / 12.5) × 100 = 0.008 × 100</div>
+      <div class="result-box">
+        <div class="result-pill"><span class="lbl">E_r =</span>0.8 %</div>
+      </div>
+      <div class="note">El error relativo normaliza el error absoluto respecto al valor de referencia, lo que permite comparar mediciones de distinta magnitud en igualdad de condiciones.</div>
+    </div>
+  </div>
+
+  <!-- c -->
+  <div class="item">
+    <div class="item-head"><span class="item-letter">c</span><h3>Propagación del error hacia el área \(A = x^2\)</h3></div>
+    <div class="item-body">
+      <p class="step-label">Derivada del modelo</p>
+      <div class="formula-box">\[ A(x) = x^2 \quad\Rightarrow\quad A'(x) = 2x \]</div>
+      <p class="step-label">Fórmula de propagación (linealización de primer orden)</p>
+      <div class="formula-box">\[ \Delta A \approx |A'(x)|\,\Delta x, \qquad \text{con } x = x_v = 12.5\text{ cm},\ \ \Delta x = E_a = 0.1\text{ cm} \]</div>
+      <p class="step-label">Sustitución</p>
+      <div class="formula-box mono">A'(12.5) = 2(12.5) = 25 cm
+ΔA ≈ |25| × 0.1 = 2.5 cm²</div>
+      <div class="result-box">
+        <div class="result-pill"><span class="lbl">A'(x_v) =</span>25 cm</div>
+        <div class="result-pill teal"><span class="lbl">ΔA ≈</span>2.5 cm²</div>
+      </div>
+      <div class="note">Al derivar una potencia cuadrática, la sensibilidad del área frente a un error en el lado se <b>duplica</b> (factor 2x): un pequeño error de medición del lado se amplifica al pasar por el modelo geométrico.</div>
+    </div>
+  </div>
+
+  <!-- d -->
+  <div class="item">
+    <div class="item-head"><span class="item-letter">d</span><h3>Error relativo porcentual propagado al área \(E_r(A)\,(\%)\)</h3></div>
+    <div class="item-body">
+      <p class="step-label">Área de referencia y definición</p>
+      <div class="formula-box">\[ A(x_v) = x_v^2 = (12.5)^2 = 156.25\ \text{cm}^2 \qquad\qquad E_r(A)\% = \frac{\Delta A}{A(x_v)}\times 100 \]</div>
+      <p class="step-label">Sustitución</p>
+      <div class="formula-box mono">E_r(A)% = (2.5 / 156.25) × 100 = 1.6 %</div>
+      <div class="result-box">
+        <div class="result-pill ok"><span class="lbl">E_r(A) =</span>1.6 %</div>
+      </div>
+      <div class="note">
+        Nótese la relación <span class="mono">E_r(A) ≈ 2 · E_r(x)</span> = 2(0.8%) = 1.6% — consistente, porque en \(A=x^2\) el error relativo se propaga multiplicado por el exponente. Esto confirma numéricamente el resultado obtenido por derivación directa.
+      </div>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-title">Laboratorio interactivo — recalcula con otros valores</div>
+    <div class="lab-grid">
+      <div class="field"><label>x&#8320; medido (cm)</label><input type="number" id="e1-xa" value="12.4" step="0.01"></div>
+      <div class="field"><label>x&#7515; referencia (cm)</label><input type="number" id="e1-xv" value="12.5" step="0.01"></div>
+    </div>
+    <div class="lab-out" id="e1-out"></div>
+  </div>
+</section>
+
+<!-- ======================= EJERCICIO 2 ======================= -->
+<section class="exercise" id="ex2">
+  <div class="ex-head">
+    <div>
+      <h2>Ejercicio 2 — Taylor, error de aproximación y residuo de Lagrange</h2>
+      <p class="desc">Aproximación polinomial de \(f(x)=e^x\) alrededor de \(a=0\) y acotamiento riguroso del error de truncamiento.</p>
+    </div>
+    <span class="ex-tag">f(x) = eˣ</span>
+  </div>
+
+  <div class="statement">Sea \(f(x) = e^x\).</div>
+
+  <!-- a -->
+  <div class="item">
+    <div class="item-head"><span class="item-letter">a</span><h3>Polinomios de Taylor de grado 1 y grado 2 en \(a=0\)</h3></div>
+    <div class="item-body">
+      <p class="step-label">Derivadas de \(f(x)=e^x\) (todas coinciden porque \(f^{(n)}(x)=e^x\))</p>
+      <div class="formula-box">\[ f(0)=1,\quad f'(0)=1,\quad f''(0)=1 \]</div>
+      <p class="step-label">Grado 1: \( P_1(x) = f(0) + f'(0)\,x \)</p>
+      <div class="formula-box">\[ P_1(x) = 1 + x \]</div>
+      <p class="step-label">Grado 2: \( P_2(x) = f(0) + f'(0)\,x + \dfrac{f''(0)}{2!}x^2 \)</p>
+      <div class="formula-box">\[ P_2(x) = 1 + x + \frac{x^2}{2} \]</div>
+    </div>
+  </div>
+
+  <!-- b -->
+  <div class="item">
+    <div class="item-head"><span class="item-letter">b</span><h3>Aproximación de \(e^{0.3}\) con ambos polinomios</h3></div>
+    <div class="item-body">
+      <div class="formula-box mono">P_1(0.3) = 1 + 0.3 = 1.3
+P_2(0.3) = 1 + 0.3 + (0.3)²/2 = 1 + 0.3 + 0.045 = 1.345</div>
+      <div class="result-box">
+        <div class="result-pill"><span class="lbl">P₁(0.3) =</span>1.3</div>
+        <div class="result-pill teal"><span class="lbl">P₂(0.3) =</span>1.345</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- c -->
+  <div class="item">
+    <div class="item-head"><span class="item-letter">c</span><h3>Comparación con el valor real y error de cada aproximación</h3></div>
+    <div class="item-body">
+      <p class="step-label">Valor real (calculadora)</p>
+      <div class="formula-box mono">e^0.3 = 1.349858808…</div>
+      <table class="data-table">
+        <thead><tr><th>Polinomio</th><th>Valor aproximado</th><th>Error absoluto \(E_a\)</th><th>Error relativo \(E_r(\%)\)</th></tr></thead>
+        <tbody>
+          <tr><td>P₁(0.3) — grado 1</td><td class="num">1.300000</td><td class="num">0.049859</td><td class="num">3.6936 %</td></tr>
+          <tr><td>P₂(0.3) — grado 2</td><td class="num">1.345000</td><td class="num">0.004859</td><td class="num">0.3599 %</td></tr>
+        </tbody>
+      </table>
+      <div class="note">Al incorporar el término cuadrático el error absoluto se reduce en un factor ≈10 (de 0.0499 a 0.0049), y el error relativo baja de 3.69% a 0.36%: cada término adicional de la serie de Taylor captura más curvatura de \(e^x\) cerca de \(a=0\).</div>
+    </div>
+  </div>
+
+  <!-- d -->
+  <div class="item">
+    <div class="item-head"><span class="item-letter">d</span><h3>Cota superior del error con el residuo de Lagrange</h3></div>
+    <div class="item-body">
+      <p class="step-label">Residuo de Lagrange para \(P_2\)</p>
+      <div class="formula-box">\[ R_2(x) = \frac{f'''(\xi)}{3!}x^3, \qquad \xi \in (0,\,0.3) \]</div>
+      <p class="step-label">Acotamiento de \(f'''(\xi)=e^{\xi}\)</p>
+      <p>Como \(e^x\) es creciente y \(\xi \in (0,0.3)\), se cumple \(e^{\xi} < e^{0.3}\). Se usa la cota más desfavorable (mayor) \(e^{\xi}\le e^{0.3}\):</p>
+      <div class="formula-box">\[ |R_2(0.3)| \le \frac{e^{0.3}}{3!}(0.3)^3 = \frac{1.349859}{6}(0.027) \]</div>
+      <div class="formula-box mono">|R_2(0.3)| ≤ 0.006074</div>
+      <div class="result-box">
+        <div class="result-pill rose"><span class="lbl">Cota superior |R₂| ≤</span>0.006074</div>
+        <div class="result-pill ok"><span class="lbl">Error real (inciso c) =</span>0.004859</div>
+      </div>
+      <div class="note">
+        <b>Interpretación:</b> el error absoluto real (0.004859) es menor que la cota teórica (0.006074), tal como exige el teorema de Taylor con residuo de Lagrange: la cota es un techo garantizado —calculado con el peor caso \(\xi=0.3\)— y no un valor exacto, ya que el verdadero \(\xi\) desconocido produce un residuo algo menor. La cota valida, sin necesidad de conocer el valor real de antemano, que \(P_2\) aproxima \(e^{0.3}\) con un error menor a \(6.1\times10^{-3}\).
+      </div>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-title">Laboratorio interactivo — evalúa en otro punto \(x\)</div>
+    <div class="lab-grid">
+      <div class="field"><label>Punto x</label><input type="number" id="e2-x" value="0.3" step="0.05"></div>
+    </div>
+    <div class="lab-out" id="e2-out"></div>
+  </div>
+</section>
+
+<!-- ======================= EJERCICIO 3 ======================= -->
+<section class="exercise" id="ex3">
+  <div class="ex-head">
+    <div>
+      <h2>Ejercicio 3 — Síntesis integradora: péndulo simple</h2>
+      <p class="desc">Estimación experimental de \(g\), propagación de errores con derivadas parciales, y verificación cruzada con Taylor.</p>
+    </div>
+    <span class="ex-tag">g = 4π²L / T²</span>
+  </div>
+
+  <div class="statement">
+    La aceleración de la gravedad se estima con un péndulo simple mediante \(g = \dfrac{4\pi^2 L}{T^2}\).
+    Datos de laboratorio: <b>L = 1.000 m</b> con <b>ΔL = 0.002 m</b>, y <b>T = 2.006 s</b> con <b>ΔT = 0.004 s</b>.
+  </div>
+
+  <!-- a -->
+  <div class="item">
+    <div class="item-head"><span class="item-letter">a</span><h3>Valor experimental de \(g\) y comparación con \(g_{real}=9.8\ \text{m/s}^2\)</h3></div>
+    <div class="item-body">
+      <p class="step-label">Sustitución directa</p>
+      <div class="formula-box mono">g = 4π²(1.000) / (2.006)² = 39.478418 / 4.024036</div>
+      <div class="result-box">
+        <div class="result-pill"><span class="lbl">g_exp =</span>9.810652 m/s²</div>
+        <div class="result-pill teal"><span class="lbl">E_a =</span>0.010652 m/s²</div>
+        <div class="result-pill ok"><span class="lbl">E_r =</span>0.1087 %</div>
+      </div>
+      <div class="note">La discrepancia entre el valor experimental y el de referencia es pequeña (≈0.11%), lo que sugiere una medición consistente antes de siquiera cuantificar la incertidumbre instrumental.</div>
+    </div>
+  </div>
+
+  <!-- b -->
+  <div class="item">
+    <div class="item-head"><span class="item-letter">b</span><h3>Derivadas parciales \(\partial g/\partial L\) y \(\partial g/\partial T\)</h3></div>
+    <div class="item-body">
+      <p class="step-label">Respecto a L (T constante)</p>
+      <div class="formula-box">\[ \frac{\partial g}{\partial L} = \frac{4\pi^2}{T^2} \]</div>
+      <div class="formula-box mono">∂g/∂L = 4π² / (2.006)² = 9.810652  (unidades: s⁻²)</div>
+      <p class="step-label">Respecto a T (L constante) — regla de la cadena sobre \(T^{-2}\)</p>
+      <div class="formula-box">\[ \frac{\partial g}{\partial T} = -\frac{8\pi^2 L}{T^3} \]</div>
+      <div class="formula-box mono">∂g/∂T = −8π²(1.000) / (2.006)³ = −9.781308  (unidades: m/s³)</div>
+      <div class="result-box">
+        <div class="result-pill"><span class="lbl">∂g/∂L =</span>9.810652 s⁻²</div>
+        <div class="result-pill rose"><span class="lbl">∂g/∂T =</span>−9.781308 m/s³</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- c -->
+  <div class="item">
+    <div class="item-head"><span class="item-letter">c</span><h3>Propagación del error \(\Delta g\) y coherencia con la discrepancia</h3></div>
+    <div class="item-body">
+      <p class="step-label">Fórmula de propagación para una función de dos variables</p>
+      <div class="formula-box">\[ \Delta g \approx \left|\frac{\partial g}{\partial L}\right|\Delta L + \left|\frac{\partial g}{\partial T}\right|\Delta T \]</div>
+      <div class="formula-box mono">Δg ≈ |9.810652|(0.002) + |−9.781308|(0.004)
+    = 0.019621 + 0.039125</div>
+      <div class="result-box">
+        <div class="result-pill"><span class="lbl">Δg ≈</span>0.058747 m/s²</div>
+      </div>
+      <p><b>¿La incertidumbre experimental es coherente con la discrepancia observada?</b></p>
+      <div class="result-box">
+        <div class="result-pill teal"><span class="lbl">Δg propagado =</span>0.0587 m/s²</div>
+        <div class="result-pill ok"><span class="lbl">|g_exp − g_real| (inciso a) =</span>0.0107 m/s²</div>
+      </div>
+      <div class="note">
+        Sí, es coherente: la discrepancia real (0.0107 m/s²) es <b>menor</b> que la incertidumbre máxima estimada por propagación (0.0587 m/s²). Esto significa que \(g_{real}=9.8\) cae dentro del rango \(g_{exp}\pm \Delta g\), por lo que la diferencia observada se explica por la incertidumbre instrumental de \(L\) y \(T\), sin necesidad de invocar un error sistemático adicional. También se observa que \(T\) domina la incertidumbre (aporta 0.0391 de los 0.0587 m/s², ≈67%), porque \(g\propto T^{-2}\) amplifica más los errores de tiempo que los de longitud.
+      </div>
+    </div>
+  </div>
+
+  <!-- d -->
+  <div class="item">
+    <div class="item-head"><span class="item-letter">d</span><h3>Integración con Taylor: \(g(T)\) linealizada alrededor de \(T=2\)</h3></div>
+    <div class="item-body">
+      <p class="step-label">Modelo como función de una sola variable (L = 1.000 m fijo)</p>
+      <div class="formula-box">\[ g(T) = \frac{4\pi^2 L}{T^2}, \qquad g(2) = \pi^2 = 9.869604,\qquad g'(T) = -\frac{8\pi^2 L}{T^3},\ \ g'(2) = -\pi^2 = -9.869604 \]</div>
+      <p class="step-label">Polinomio de Taylor de grado 1 alrededor de \(T=2\)</p>
+      <div class="formula-box">\[ P_1(T) = g(2) + g'(2)(T-2) = 9.869604 - 9.869604\,(T-2) \]</div>
+      <p class="step-label">Estimación en T = 2.006</p>
+      <div class="formula-box mono">P_1(2.006) = 9.869604 − 9.869604(0.006) = 9.810387</div>
+      <table class="data-table">
+        <thead><tr><th>Método</th><th>Resultado</th></tr></thead>
+        <tbody>
+          <tr><td>Cálculo directo, inciso (a)</td><td class="num">9.810652 m/s²</td></tr>
+          <tr><td>Taylor grado 1 en T=2, inciso (d)</td><td class="num">9.810387 m/s²</td></tr>
+          <tr><td>Diferencia entre ambos</td><td class="num">0.000265 m/s²</td></tr>
+        </tbody>
+      </table>
+      <div class="note">
+        <b>Relación con la propagación de error:</b> la linealización de Taylor y la fórmula de propagación son, en esencia, la <i>misma idea</i>: ambas reemplazan la función real por su tangente en el punto de referencia. La propagación \(\Delta g \approx |\partial g/\partial T|\,\Delta T\) del inciso (c) es exactamente el término lineal \(g'(2)(T-2)\) de Taylor evaluado con \(T-2=\Delta T\). La pequeñísima diferencia (0.000265 m/s², ≈0.003%) entre el valor directo y el valor linealizado confirma que, para un \(\Delta T\) tan pequeño frente a \(T\), la aproximación de primer orden es prácticamente indistinguible del cálculo exacto — igual que ocurrió con \(P_2\) para \(e^{0.3}\) en el Ejercicio 2.
+      </div>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-title">Laboratorio interactivo — recalcula con otros datos de péndulo</div>
+    <div class="lab-grid">
+      <div class="field"><label>L (m)</label><input type="number" id="e3-L" value="1.000" step="0.001"></div>
+      <div class="field"><label>ΔL (m)</label><input type="number" id="e3-dL" value="0.002" step="0.001"></div>
+      <div class="field"><label>T (s)</label><input type="number" id="e3-T" value="2.006" step="0.001"></div>
+      <div class="field"><label>ΔT (s)</label><input type="number" id="e3-dT" value="0.004" step="0.001"></div>
+      <div class="field"><label>g referencia (m/s²)</label><input type="number" id="e3-gref" value="9.8" step="0.01"></div>
+    </div>
+    <div class="lab-out" id="e3-out"></div>
+  </div>
+
+  <div class="synthesis">
+    <h3>Conclusión general — los cuatro conceptos en una sola lectura</h3>
+    <ul>
+      <li><b>Error absoluto y relativo</b> cuantifican, en unidades del problema y en porcentaje, qué tan lejos está una medición u observación de su valor de referencia (Ej. 1a–b, Ej. 3a).</li>
+      <li><b>Series de Taylor</b> reemplazan una función no lineal (\(e^x\), o \(g(T)\)) por un polinomio que es exacto en el punto de expansión y cada vez más preciso alrededor de él a medida que se agregan términos (Ej. 2a–c, Ej. 3d).</li>
+      <li><b>El residuo de Lagrange</b> garantiza, sin conocer el valor real, una cota superior confiable para el error que introduce truncar la serie (Ej. 2d).</li>
+      <li><b>La propagación del error</b> usa exactamente la misma derivada que aparece en Taylor —la pendiente local de la función— para trasladar la incertidumbre de las variables medidas hacia el resultado calculado (Ej. 1c–d, Ej. 3b–c).</li>
+    </ul>
+    <p style="color:var(--ink-muted); font-size:.92rem;">
+      En los tres ejercicios, el mismo principio de linealización de primer orden —\(\Delta f \approx |f'(x)|\,\Delta x\)— explica cómo un pequeño error de entrada (en el lado de una placa, en el punto de evaluación de \(e^x\), o en L y T de un péndulo) se traduce en un error de salida, y en los tres casos ese error propagado resultó ser coherente con el error observado al comparar contra el valor real o de referencia.
+    </p>
+  </div>
+</section>
+
+</main>
+
+
+<footer>
+  Métodos Numéricos — Gustavo Pomacusi &amp; Leonel Viscarra · Tarea: Error absoluto/relativo, Series de Taylor y Propagación del error
+</footer>
+
+<script>
+// ---------- Fecha ----------
+document.getElementById('today-date').textContent = new Date().toLocaleDateString('es-BO', {year:'numeric', month:'long', day:'numeric'});
+
+// ---------- Tabs ----------
+const buttons = document.querySelectorAll('nav.tabs button');
+const sections = document.querySelectorAll('section.exercise');
+buttons.forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    buttons.forEach(b=>b.classList.remove('active'));
+    sections.forEach(s=>s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.target).classList.add('active');
+    window.scrollTo({top: document.querySelector('nav.tabs').offsetTop - 4, behavior:'smooth'});
+  });
+});
+
+// ---------- Helpers ----------
+function pill(label, value, cls=''){
+  return `<div class="result-pill ${cls}"><span class="lbl">${label}</span>${value}</div>`;
+}
+function fmt(n, d=4){
+  if (!isFinite(n)) return '—';
+  return n.toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+}
+
+// ---------- Ejercicio 1 lab ----------
+function recalcE1(){
+  const xa = parseFloat(document.getElementById('e1-xa').value);
+  const xv = parseFloat(document.getElementById('e1-xv').value);
+  const out = document.getElementById('e1-out');
+  if (isNaN(xa) || isNaN(xv) || xv === 0){ out.innerHTML = pill('','Ingresa valores válidos'); return; }
+  const Ea = Math.abs(xv - xa);
+  const Er = (Ea/xv)*100;
+  const dA = 2*xv*Ea;
+  const Av = xv*xv;
+  const ErA = (dA/Av)*100;
+  out.innerHTML =
+    pill('E_a = ', fmt(Ea,3)+' cm') +
+    pill('E_r = ', fmt(Er,3)+' %', 'teal') +
+    pill('ΔA ≈ ', fmt(dA,3)+' cm²', 'rose') +
+    pill('E_r(A) = ', fmt(ErA,3)+' %', 'ok');
+}
+['e1-xa','e1-xv'].forEach(id=>document.getElementById(id).addEventListener('input', recalcE1));
+recalcE1();
+
+// ---------- Ejercicio 2 lab ----------
+function recalcE2(){
+  const x = parseFloat(document.getElementById('e2-x').value);
+  const out = document.getElementById('e2-out');
+  if (isNaN(x)){ out.innerHTML = pill('','Ingresa un valor válido'); return; }
+  const P1 = 1 + x;
+  const P2 = 1 + x + (x*x)/2;
+  const real = Math.exp(x);
+  const Ea2 = Math.abs(real - P2);
+  const Er2 = real !== 0 ? (Ea2/Math.abs(real))*100 : NaN;
+  const bound = Math.exp(Math.abs(x)) / 6 * Math.pow(Math.abs(x),3);
+  out.innerHTML =
+    pill('P₁(x) = ', fmt(P1,5)) +
+    pill('P₂(x) = ', fmt(P2,5), 'teal') +
+    pill('eˣ real = ', fmt(real,5), 'ok') +
+    pill('E_a(P₂) = ', fmt(Ea2,5), 'rose') +
+    pill('cota |R₂| ≤ ', fmt(bound,5), 'rose');
+}
+document.getElementById('e2-x').addEventListener('input', recalcE2);
+recalcE2();
+
+// ---------- Ejercicio 3 lab ----------
+function recalcE3(){
+  const L = parseFloat(document.getElementById('e3-L').value);
+  const dL = parseFloat(document.getElementById('e3-dL').value);
+  const T = parseFloat(document.getElementById('e3-T').value);
+  const dT = parseFloat(document.getElementById('e3-dT').value);
+  const gref = parseFloat(document.getElementById('e3-gref').value);
+  const out = document.getElementById('e3-out');
+  if ([L,dL,T,dT,gref].some(isNaN) || T===0){ out.innerHTML = pill('','Ingresa valores válidos'); return; }
+  const g = 4*Math.PI*Math.PI*L/(T*T);
+  const Ea = Math.abs(g - gref);
+  const Er = gref !== 0 ? (Ea/Math.abs(gref))*100 : NaN;
+  const dgdL = 4*Math.PI*Math.PI/(T*T);
+  const dgdT = -8*Math.PI*Math.PI*L/(T*T*T);
+  const dg = Math.abs(dgdL)*dL + Math.abs(dgdT)*dT;
+  const coherente = Ea <= dg;
+  out.innerHTML =
+    pill('g_exp = ', fmt(g,5)+' m/s²') +
+    pill('E_a = ', fmt(Ea,5)+' m/s²', 'teal') +
+    pill('E_r = ', fmt(Er,3)+' %', 'teal') +
+    pill('∂g/∂L = ', fmt(dgdL,4)) +
+    pill('∂g/∂T = ', fmt(dgdT,4), 'rose') +
+    pill('Δg ≈ ', fmt(dg,5)+' m/s²', 'rose') +
+    pill('¿Coherente? ', coherente ? 'Sí, |E_a| ≤ Δg' : 'No, |E_a| > Δg', coherente ? 'ok':'rose');
+}
+['e3-L','e3-dL','e3-T','e3-dT','e3-gref'].forEach(id=>document.getElementById(id).addEventListener('input', recalcE3));
+recalcE3();
+</script>
+
+</body>
+</html>
